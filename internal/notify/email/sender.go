@@ -3,11 +3,14 @@ package email
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
 	"crypto/tls"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"mime"
 	"mime/multipart"
+	"mime/quotedprintable"
 	"net"
 	"net/mail"
 	"net/smtp"
@@ -141,6 +144,30 @@ func classify(err error) error {
 // oneLine refuses a header value with a line break: it would start a header of the attacker's choice.
 func oneLine(v string) bool { return !strings.ContainsAny(v, "\r\n") }
 
+// messageID is the Message-ID of a mail: a random local part at the domain of the sender (what mail servers expect; a
+// message without one, or with an ID of another domain, is a small point against it in a spam filter).
+func messageID(from string) string {
+	domain := "localhost"
+	if a, err := mail.ParseAddress(from); err == nil {
+		if _, d, ok := strings.Cut(a.Address, "@"); ok && d != "" {
+			domain = d
+		}
+	}
+	b := make([]byte, 16)
+	_, _ = rand.Read(b)
+	return fmt.Sprintf("<%s@%s>", hex.EncodeToString(b), domain)
+}
+
+// qp is a body as quoted-printable: the letters outside ASCII (Vietnamese) are 8-bit, and a part that says nothing about
+// its transfer encoding must be 7-bit (RFC 2045), which filters count against a mail.
+func qp(body string) []byte {
+	var buf bytes.Buffer
+	w := quotedprintable.NewWriter(&buf)
+	_, _ = w.Write([]byte(body))
+	_ = w.Close()
+	return buf.Bytes()
+}
+
 func buildMIME(from, to string, msg notify.Message) ([]byte, error) {
 	if !oneLine(from) || !oneLine(to) {
 		return nil, notify.Permanent(fmt.Errorf("a header value has a line break"))
@@ -152,24 +179,28 @@ func buildMIME(from, to string, msg notify.Message) ([]byte, error) {
 	// non-ASCII letters (Vietnamese) as an RFC 2047 encoded word
 	subject := strings.Join(strings.FieldsFunc(msg.Subject, func(r rune) bool { return r == '\r' || r == '\n' }), " ")
 	fmt.Fprintf(&buf, "Subject: %s\r\n", mime.QEncoding.Encode("UTF-8", subject))
+	fmt.Fprintf(&buf, "Date: %s\r\n", time.Now().Format(time.RFC1123Z))
+	fmt.Fprintf(&buf, "Message-ID: %s\r\n", messageID(from))
+	// an automatic message: no vacation reply or bounce loop answers it
+	fmt.Fprintf(&buf, "Auto-Submitted: auto-generated\r\n")
 	fmt.Fprintf(&buf, "MIME-Version: 1.0\r\n")
 
 	switch {
 	case msg.Text != "" && msg.HTML != "":
 		var alt bytes.Buffer
 		w := multipart.NewWriter(&alt)
-		tw, err := w.CreatePart(textproto.MIMEHeader{"Content-Type": {"text/plain; charset=UTF-8"}})
+		tw, err := w.CreatePart(textproto.MIMEHeader{"Content-Type": {"text/plain; charset=UTF-8"}, "Content-Transfer-Encoding": {"quoted-printable"}})
 		if err != nil {
 			return nil, err
 		}
-		if _, err := tw.Write([]byte(msg.Text)); err != nil {
+		if _, err := tw.Write(qp(msg.Text)); err != nil {
 			return nil, err
 		}
-		hw, err := w.CreatePart(textproto.MIMEHeader{"Content-Type": {"text/html; charset=UTF-8"}})
+		hw, err := w.CreatePart(textproto.MIMEHeader{"Content-Type": {"text/html; charset=UTF-8"}, "Content-Transfer-Encoding": {"quoted-printable"}})
 		if err != nil {
 			return nil, err
 		}
-		if _, err := hw.Write([]byte(msg.HTML)); err != nil {
+		if _, err := hw.Write(qp(msg.HTML)); err != nil {
 			return nil, err
 		}
 		if err := w.Close(); err != nil {
@@ -178,11 +209,11 @@ func buildMIME(from, to string, msg notify.Message) ([]byte, error) {
 		fmt.Fprintf(&buf, "Content-Type: multipart/alternative; boundary=%s\r\n\r\n", w.Boundary())
 		buf.Write(alt.Bytes())
 	case msg.HTML != "":
-		buf.WriteString("Content-Type: text/html; charset=UTF-8\r\n\r\n")
-		buf.WriteString(msg.HTML)
+		buf.WriteString("Content-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n")
+		buf.Write(qp(msg.HTML))
 	default:
-		buf.WriteString("Content-Type: text/plain; charset=UTF-8\r\n\r\n")
-		buf.WriteString(msg.Text)
+		buf.WriteString("Content-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n")
+		buf.Write(qp(msg.Text))
 	}
 	return buf.Bytes(), nil
 }
