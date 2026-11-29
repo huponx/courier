@@ -91,7 +91,7 @@ Mail that comes automatically from a free Gmail account, with links to another d
 2. **Cloudflare** → the zone `momofamily.top` → *DNS* → add each record as Brevo shows it. Rules that matter:
    - a `CNAME` record (the DKIM keys) must be **DNS only** (grey cloud), the proxy breaks it;
    - there is only **one** SPF `TXT` at the root: if one exists, add `include:spf.brevo.com` to it, else create `v=spf1 include:spf.brevo.com ~all`;
-   - DMARC: a `TXT` named `_dmarc` with `v=DMARC1; p=none; rua=mailto:<an address of yours>`. Start with `p=none`, tighten it (`quarantine`) after a few weeks of clean reports.
+   - DMARC: a single `TXT` named `_dmarc`. Use the value Brevo shows (`v=DMARC1; p=none; rua=mailto:rua@dmarc.brevo.com`): `rua` is where the daily aggregate reports go, and Brevo collects them for you, so you need no mailbox of your own. Two `_dmarc` records make both void. Start with `p=none` (it only watches), and after a few weeks of clean reports change it to `p=quarantine`.
 3. Back in Brevo press *Authenticate*; wait until the domain shows as authenticated (DNS can take minutes to hours). Add `noreply@momofamily.top` as a sender if Brevo asks.
 4. **SMTP key**: Brevo → *SMTP & API* → *SMTP*: the **login** (looks like `xxxx@smtp-brevo.com`, not your account e-mail) and a new **SMTP key**.
 5. **Vault** (mm-ansible), under `vault_k8s_secrets`, then `make deploy TAGS=secrets`:
@@ -246,10 +246,14 @@ go run ./cmd/courierctl vapid                                                   
 
 ## 11. Monitoring
 
-- Courier and the worker serve `/metrics` on `METRICS_ADDR` (`:9100`); the pods already carry the `prometheus.io/scrape` annotation.
-- Sample alerts: `courier/docs/prometheus-rules.yaml` (`dead` deliveries, failure ratio, stuck queue, stream backlog, dependency down, `Notify` errors). The `PrometheusRule` kind needs the Prometheus operator; with a plain Prometheus copy `spec.groups` into a rule file.
-- Grafana dashboard: import `courier/docs/grafana-dashboard.json`.
-- The two most important signals: `courier_oldest_due_delivery_age_seconds` (is the worker sending?) and `increase(courier_delivery_attempts_total{outcome="dead"}[15m])` (is someone not getting their messages?).
+Monitoring is a platform feature (Grafana Alloy to Grafana Cloud, README of `mm-ansible`, section "Monitoring"). Courier and the worker serve `/metrics` on `METRICS_ADDR` (`:9100`); the chart sets
+`application.metrics.enabled: true`, which adds the `prometheus.io/*` annotations Alloy looks for. The alerts are `mm-ansible/monitoring/rules/courier.yaml` (plus the generic ones of `platform.yaml`) and the dashboard
+`mm-ansible/monitoring/dashboards/courier.json`; merging a change there publishes it.
+
+Metrics of courier: `courier_deliveries_pending`, `courier_deliveries_recent{status,channel}`, `courier_delivery_attempts_total{channel,outcome}`, `courier_send_duration_seconds{channel}`,
+`courier_notify_total{result}`, `courier_oldest_due_delivery_age_seconds`, `courier_stream_length`, `courier_stream_pending`, `courier_dependency_up{dependency}`; the shared `grpc_server_*` and `grpc_client_*` come from gocommon.
+
+The two most important signals: `courier_oldest_due_delivery_age_seconds` (is the worker sending?) and `increase(courier_delivery_attempts_total{outcome="dead"}[15m])` (is someone not getting their messages?).
 
 ## 12. Running locally
 

@@ -1,12 +1,10 @@
 # Values of the go-application chart live under `application:` (alias of the dependency).
 # image.tag is written at release time (update-deployment-values); the default only keeps `helm template` working.
 application:
+  # Grafana Alloy scrapes /metrics of METRICS_ADDR (:9100); alerts and dashboards live in mm-ansible monitoring/.
+  metrics:
+    enabled: true
   deployment:
-    # Prometheus scrapes /metrics of METRICS_ADDR (:9100), see docs/prometheus-rules.yaml for the alerts
-    podAnnotations:
-      prometheus.io/scrape: "true"
-      prometheus.io/port: "9100"
-      prometheus.io/path: /metrics
     container:
       image:
         repository: huponx/courier-worker
