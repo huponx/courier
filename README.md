@@ -162,7 +162,7 @@ Both processes serve Prometheus metrics on `METRICS_ADDR` (`:9100`, path `/metri
 | `courier_stream_length`, `courier_stream_pending` | the Redis stream and the messages not acknowledged |
 | `courier_dependency_up{dependency}` | PostgreSQL and Redis answered the scrape |
 
-[`docs/prometheus-rules.yaml`](docs/prometheus-rules.yaml) has the alerts (a delivery went dead, a channel fails, the queue is stuck, a dependency is down, `Notify` errors) and [`docs/grafana-dashboard.json`](docs/grafana-dashboard.json) a dashboard to import. Both are starting points: tune the thresholds to the volume of the system.
+The platform scrapes courier and its worker (chart `application.metrics.enabled`, Grafana Alloy, Grafana Cloud). The alerts (a delivery went dead, a channel fails, the queue is stuck, a dependency is down, `Notify` errors, the metrics went missing, the worker restarts) are in mm-ansible [`monitoring/rules/courier.yaml`](../mm-ansible/monitoring/rules/courier.yaml) and the dashboard in [`monitoring/dashboards/courier.json`](../mm-ansible/monitoring/dashboards/courier.json); a merge there publishes them. Tune the thresholds to the volume of the system. `grpc_server_*` and `grpc_client_*` (towards identity) come from gocommon.
 
 ## Templates
 

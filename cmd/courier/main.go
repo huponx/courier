@@ -73,13 +73,17 @@ func main() {
 	if err != nil {
 		log.Fatal("catalog", zap.Error(err))
 	}
-	users, registrar := identityResolver(ctx, cfg, log)
+	// one registry: courier_* and the shared grpc_* metrics, served below once the process is ready
+	reg := metrics.Registry(st, q)
+	rpc := gometrics.NewRPC(reg)
+	users, registrar := identityResolver(ctx, cfg, log, rpc)
 
 	renderer := render.New(cfg.DefaultLocale)
 	// the templates edited in the admin app, over the built-in ones; kept current while the process runs
 	go tplsync.Run(ctx, st, renderer, cfg.TemplateReload, log)
 	grpcOpts := []grpcserver.Option{
 		grpcserver.WithLogger(log),
+		grpcserver.WithMetrics(rpc),
 		grpcserver.WithReflection(true),
 		auth.ServerOption(cfg, log, jwtVerifier(cfg, log)),
 		grpcserver.WithMethodPermissions(service.Permissions),
@@ -119,7 +123,7 @@ func main() {
 		log.Warn("no IDENTITY_CLIENT_ID: the permissions of courier are not registered with identity (administrators cannot grant them)")
 	}
 
-	defer gometrics.Serve(cfg.MetricsAddr, metrics.Registry(st, q), log)()
+	defer gometrics.Serve(cfg.MetricsAddr, reg, log)()
 
 	errCh := make(chan error, 1)
 	go func() {
@@ -162,12 +166,12 @@ func jwtVerifier(cfg appconfig.Courier, log *zap.Logger) *jwtx.Verifier {
 }
 
 // identityResolver connects to identity when IDENTITY_TARGET is set; nil otherwise (raw recipients only).
-func identityResolver(ctx context.Context, cfg appconfig.Courier, log *zap.Logger) (directory.Resolver, permsync.Registrar) {
+func identityResolver(ctx context.Context, cfg appconfig.Courier, log *zap.Logger, rpc *gometrics.RPC) (directory.Resolver, permsync.Registrar) {
 	if cfg.IdentityTarget == "" {
 		log.Warn("IDENTITY_TARGET is empty: Notify accepts raw recipients only, user_ids are refused")
 		return nil, nil
 	}
-	opts := []grpcclient.Option{grpcclient.WithLogger(log), grpcclient.WithInsecure(cfg.IdentityInsecure)}
+	opts := []grpcclient.Option{grpcclient.WithLogger(log), grpcclient.WithMetrics(rpc), grpcclient.WithInsecure(cfg.IdentityInsecure)}
 	if !cfg.IdentityInsecure {
 		opts = append(opts, grpcclient.WithTLSFiles(cfg.ClientTLS()))
 	}
