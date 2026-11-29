@@ -2,8 +2,14 @@ package email
 
 import (
 	"bufio"
+	"bytes"
 	"context"
+	"io"
+	"mime"
+	"mime/multipart"
+	"mime/quotedprintable"
 	"net"
+	"net/mail"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -153,5 +159,51 @@ func TestRecipientThatIsNoAddressIsPermanent(t *testing.T) {
 	err := s.Send(context.Background(), notify.Destination{Address: "not an address"}, notify.Message{Subject: "s", Text: "t"})
 	if err == nil || !notify.IsPermanent(err) {
 		t.Fatalf("want a permanent error, got %v", err)
+	}
+}
+
+func TestMailCarriesTheHeadersAFilterExpects(t *testing.T) {
+	raw, err := buildMIME("MMFamily <home@x.io>", "b@x.io", notify.Message{Subject: "Hello", Text: "Xin chào, đây là thư.", HTML: "<p>Xin chào, <b>đây</b> là thư.</p>"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, err := mail.ReadMessage(bytes.NewReader(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.Header.Date(); err != nil {
+		t.Errorf("Date: %v", err)
+	}
+	if id := m.Header.Get("Message-Id"); !strings.HasPrefix(id, "<") || !strings.HasSuffix(id, "@x.io>") {
+		t.Errorf("Message-ID %q is not an ID at the domain of the sender", id)
+	}
+	if m.Header.Get("Auto-Submitted") != "auto-generated" {
+		t.Errorf("Auto-Submitted %q", m.Header.Get("Auto-Submitted"))
+	}
+	// every part is 7-bit on the wire and decodes back to what was written
+	_, params, err := mime.ParseMediaType(m.Header.Get("Content-Type"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	mr := multipart.NewReader(m.Body, params["boundary"])
+	want := []string{"Xin chào, đây là thư.", "<p>Xin chào, <b>đây</b> là thư.</p>"}
+	for i := 0; ; i++ {
+		part, err := mr.NextRawPart()
+		if err != nil {
+			break
+		}
+		if part.Header.Get("Content-Transfer-Encoding") != "quoted-printable" {
+			t.Errorf("part %d has no quoted-printable encoding", i)
+		}
+		wire, _ := io.ReadAll(part)
+		for _, b := range wire {
+			if b > 127 {
+				t.Fatalf("part %d has an 8-bit byte on the wire", i)
+			}
+		}
+		got, _ := io.ReadAll(quotedprintable.NewReader(bytes.NewReader(wire)))
+		if strings.TrimSpace(string(got)) != want[i] {
+			t.Errorf("part %d decodes to %q", i, got)
+		}
 	}
 }

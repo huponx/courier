@@ -50,6 +50,7 @@ Secrets live in the `mm-ansible` vault (never in `mm-deploy`). See "Identity and
 | `courier-client` | `secret` | random string (`make identity-secrets` makes one) | courier `IDENTITY_CLIENT_SECRET`; the identity setup Job (`COURIER_CLIENT_SECRET`) |
 | `courier-vapid` | `private-key` | VAPID private key | courier-worker `VAPID_PRIVATE_KEY` |
 | `postgres-data-rw-credentials` | `password` | already there | courier and worker `POSTGRES_PASSWORD` |
+| `brevo-smtp-credentials` | `user`, `password` | the SMTP login and the SMTP key of Brevo (section "E-mail sender") | worker `SMTP_USER`, `SMTP_PASSWORD` |
 | `telegram-...-credentials` | `bot-token` | already there | worker `TELEGRAM_BOT_TOKEN` |
 
 Two places in `mm-ansible` must know each Secret, or it is never created in the cluster:
@@ -81,6 +82,30 @@ cd courier && go run ./cmd/courierctl vapid
 ```
 
 Changing the pair makes every existing subscription useless (browsers must subscribe again). `VAPID_SUBJECT` (worker) is the `mailto:` contact of the push service.
+
+### E-mail sender (Brevo, DNS in Cloudflare)
+
+Mail that comes automatically from a free Gmail account, with links to another domain, lands in the spam folder ("similar to messages detected as spam"). Production sends through Brevo from `noreply@momofamily.top`, with the domain authenticated (SPF, DKIM, DMARC).
+
+1. **Brevo** → *Senders, domains & dedicated IPs* → *Domains* → add `momofamily.top` → *Authenticate the domain*. Brevo lists the exact DNS records (a verification code, the DKIM keys, a DMARC record).
+2. **Cloudflare** → the zone `momofamily.top` → *DNS* → add each record as Brevo shows it. Rules that matter:
+   - a `CNAME` record (the DKIM keys) must be **DNS only** (grey cloud), the proxy breaks it;
+   - there is only **one** SPF `TXT` at the root: if one exists, add `include:spf.brevo.com` to it, else create `v=spf1 include:spf.brevo.com ~all`;
+   - DMARC: a `TXT` named `_dmarc` with `v=DMARC1; p=none; rua=mailto:<an address of yours>`. Start with `p=none`, tighten it (`quarantine`) after a few weeks of clean reports.
+3. Back in Brevo press *Authenticate*; wait until the domain shows as authenticated (DNS can take minutes to hours). Add `noreply@momofamily.top` as a sender if Brevo asks.
+4. **SMTP key**: Brevo → *SMTP & API* → *SMTP*: the **login** (looks like `xxxx@smtp-brevo.com`, not your account e-mail) and a new **SMTP key**.
+5. **Vault** (mm-ansible), under `vault_k8s_secrets`, then `make deploy TAGS=secrets`:
+
+   ```yaml
+   application-brevo-smtp-credentials:
+     user: "<the SMTP login>"
+     password: "<the SMTP key>"
+   ```
+6. Release: `mm-deploy/applications/production/courier-worker.yaml` already points at `smtp-relay.brevo.com:587`, `SMTP_FROM: MoMoFamily <noreply@momofamily.top>` and the secret above; the worker restarts with the new secret (Reloader).
+7. **Check**: send a mail to a Gmail address, *Show original* → `SPF`, `DKIM` and `DMARC` must say **PASS** (and the domain of `From` must be `momofamily.top`). Also try mail-tester.com. Mark the first mails "Not spam" in Gmail: the older ones taught it the wrong thing.
+8. When it works remove the entry `gmail-smtp-credentials` from `k8s_secrets.yml` and its value from the vault.
+
+dev and staging still name the old Gmail account (their domains are placeholders); give them their own domain and Secret the same way.
 
 ### Telegram bot
 
