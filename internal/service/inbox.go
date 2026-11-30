@@ -3,7 +3,6 @@ package service
 import (
 	"context"
 	"errors"
-	"time"
 
 	"github.com/huponx/courier/internal/queue"
 	"github.com/huponx/courier/internal/store"
@@ -11,6 +10,7 @@ import (
 	"github.com/huponx/gocommon/authn"
 	"github.com/huponx/gocommon/grpcserver"
 	"github.com/huponx/gocommon/logging"
+	"github.com/huponx/gocommon/realtime"
 	courierv1 "github.com/huponx/protogen/go/courier/v1"
 	"go.uber.org/zap"
 )
@@ -62,9 +62,6 @@ func (s *Inbox) ListInbox(ctx context.Context, req *courierv1.ListInboxRequest) 
 	return out, nil
 }
 
-// heartbeat keeps proxies and the browser from closing an idle stream.
-const heartbeat = 25 * time.Second
-
 func (s *Inbox) StreamInbox(_ *courierv1.StreamInboxRequest, stream courierv1.InboxService_StreamInboxServer) error {
 	ctx := stream.Context()
 	uid, err := me(ctx)
@@ -74,7 +71,7 @@ func (s *Inbox) StreamInbox(_ *courierv1.StreamInboxRequest, stream courierv1.In
 	// subscribe first, then read the count: a change between the two is seen, not lost
 	events, err := s.queue.SubscribeInbox(ctx, uid)
 	if err != nil {
-		return apperror.Unavailable("realtime is unavailable").WithReason("stream_unavailable")
+		return realtime.ErrUnavailable()
 	}
 	unread, err := s.store.Unread(ctx, uid)
 	if err != nil {
@@ -83,25 +80,9 @@ func (s *Inbox) StreamInbox(_ *courierv1.StreamInboxRequest, stream courierv1.In
 	if err := stream.Send(&courierv1.StreamInboxResponse{Unread: int32(unread)}); err != nil {
 		return err
 	}
-	tick := time.NewTicker(heartbeat)
-	defer tick.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return nil
-		case <-tick.C:
-			if err := stream.Send(&courierv1.StreamInboxResponse{Heartbeat: true}); err != nil {
-				return err
-			}
-		case ev, ok := <-events:
-			if !ok {
-				return apperror.Unavailable("realtime is unavailable").WithReason("stream_unavailable")
-			}
-			if err := stream.Send(toProtoEvent(ev)); err != nil {
-				return err
-			}
-		}
-	}
+	return realtime.Relay(ctx, events,
+		func(ev queue.InboxEvent) error { return stream.Send(toProtoEvent(ev)) },
+		func() error { return stream.Send(&courierv1.StreamInboxResponse{Heartbeat: true}) })
 }
 
 func toProtoEvent(ev queue.InboxEvent) *courierv1.StreamInboxResponse {

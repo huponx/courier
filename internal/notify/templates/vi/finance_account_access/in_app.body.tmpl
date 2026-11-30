@@ -1,0 +1,1 @@
+{{if .by}}{{.by}}{{else}}Một thành viên{{end}}{{if eq .level "none"}} đã gỡ quyền truy cập của bạn vào {{.account}}{{else if eq .level "write"}} đã cho bạn quyền thêm và sửa giao dịch trên {{.account}}{{else}} đã cho bạn quyền chỉ xem {{.account}}{{end}} ({{.workspace}}).

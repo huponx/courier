@@ -1,0 +1,1 @@
+{{if eq .kind "lend"}}{{.counterparty}} owes you {{.amount}}.{{else}}You owe {{.counterparty}} {{.amount}}.{{end}} {{if eq .state "overdue"}}It was due on {{.due_on}}.{{else if eq .state "today"}}It is due today ({{.due_on}}).{{else}}It is due on {{.due_on}}.{{end}}

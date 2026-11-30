@@ -1,0 +1,8 @@
+Xin chào {{.name}},
+
+{{if eq .kind "lend"}}{{.counterparty}} nợ bạn {{.amount}}.{{else}}Bạn nợ {{.counterparty}} {{.amount}}.{{end}}
+{{if eq .state "overdue"}}Đã quá hạn từ ngày {{.due_on}}.{{else if eq .state "today"}}Đến hạn hôm nay ({{.due_on}}).{{else}}Đến hạn vào ngày {{.due_on}}.{{end}}
+
+Xem khoản nợ: {{.link}}
+
+Bạn có thể tắt nhắc nhở này trong phần cài đặt của không gian, hoặc trong tùy chọn thông báo của bạn.

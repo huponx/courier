@@ -1,7 +1,7 @@
 # Values of the go-application chart live under `application:` (alias of the dependency).
 # image.tag is written at release time (update-deployment-values); the default only keeps `helm template` working.
 application:
-  # Grafana Alloy scrapes /metrics of METRICS_ADDR (:9100); alerts and dashboards live in mm-ansible monitoring/.
+  # Grafana Alloy scrapes /metrics of METRICS_ADDR (:9100); alerts and dashboards live in the mm-monitoring repository.
   metrics:
     enabled: true
   deployment:
