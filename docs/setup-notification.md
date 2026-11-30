@@ -247,8 +247,8 @@ go run ./cmd/courierctl vapid                                                   
 ## 11. Monitoring
 
 Monitoring is a platform feature (Grafana Alloy to Grafana Cloud, README of `mm-ansible`, section "Monitoring"). Courier and the worker serve `/metrics` on `METRICS_ADDR` (`:9100`); the chart sets
-`application.metrics.enabled: true`, which adds the `prometheus.io/*` annotations Alloy looks for. The alerts are `mm-ansible/monitoring/rules/courier.yaml` (plus the generic ones of `platform.yaml`) and the dashboard
-`mm-ansible/monitoring/dashboards/courier.json`; merging a change there publishes it.
+`application.metrics.enabled: true`, which adds the `prometheus.io/*` annotations Alloy looks for. The alerts are `rules/courier.yaml` in the `mm-monitoring` repository (plus the generic ones of `platform.yaml`) and the dashboard
+`dashboards/courier.json` there; merging a change there publishes it.
 
 Metrics of courier: `courier_deliveries_pending`, `courier_deliveries_recent{status,channel}`, `courier_delivery_attempts_total{channel,outcome}`, `courier_send_duration_seconds{channel}`,
 `courier_notify_total{result}`, `courier_oldest_due_delivery_age_seconds`, `courier_stream_length`, `courier_stream_pending`, `courier_dependency_up{dependency}`; the shared `grpc_server_*` and `grpc_client_*` come from gocommon.

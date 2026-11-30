@@ -1,0 +1,8 @@
+Hello {{.name}},
+
+{{if eq .type "income"}}An income{{else if eq .type "transfer"}}A transfer{{else}}An expense{{end}} of {{.amount}} {{if eq .state "overdue"}}was planned for {{.due_on}}{{else}}is planned for today ({{.due_on}}){{end}}{{if .note}}: {{.note}}{{end}}.
+It is not completed yet: it changes no balance until you mark it as completed.
+
+Open the transactions: {{.link}}
+
+You can turn these reminders off in the settings of the workspace, or in your notification preferences.

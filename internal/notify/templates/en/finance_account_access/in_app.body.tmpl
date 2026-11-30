@@ -1,0 +1,1 @@
+{{if .by}}{{.by}}{{else}}Someone{{end}}{{if eq .level "none"}} removed your access to {{.account}}{{else if eq .level "write"}} gave you access to add and edit transactions on {{.account}}{{else}} gave you view-only access to {{.account}}{{end}} ({{.workspace}}).
