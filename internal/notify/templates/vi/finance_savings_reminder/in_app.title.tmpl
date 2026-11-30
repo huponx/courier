@@ -1,0 +1,1 @@
+{{if eq .state "monthly"}}Nhắc tiết kiệm: {{.goal}}{{else if eq .state "deadline"}}Mục tiêu tiết kiệm sắp đến hạn: {{.goal}}{{else if eq .state "overdue"}}Mục tiêu tiết kiệm đã quá hạn: {{.goal}}{{else if eq .state "behind"}}Mục tiêu tiết kiệm đang chậm kế hoạch: {{.goal}}{{else}}Đã đạt mục tiêu tiết kiệm: {{.goal}}{{end}}

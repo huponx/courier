@@ -46,6 +46,13 @@ event_types:
     mandatory: true
     required: [link, expires_in]
 
+  - type: workspace.invite
+    category: workspace
+    template: workspace_invite
+    channels: [email]
+    mandatory: true
+    required: [link, workspace, inviter, expires_in]
+
   - type: account.registration_received
     category: account
     template: identity_registration_received
@@ -104,3 +111,56 @@ event_types:
     broadcast: true
     required: [title, message]
     optional: [link]
+
+  - type: finance.budget_warning
+    category: finance
+    template: finance_budget_warning
+    channels: [in_app, push]
+    severity: warning
+    required: [workspace, spent, budget, percent, link]
+    optional: [scope]
+
+  - type: finance.budget_exceeded
+    category: finance
+    template: finance_budget_exceeded
+    channels: [in_app, push]
+    severity: critical
+    required: [workspace, spent, budget, percent, link]
+    optional: [scope]
+
+  - type: finance.debt_due
+    category: finance
+    template: finance_debt_due
+    channels: [email, in_app, push]
+    severity: warning
+    required: [workspace, counterparty, amount, due_on, state, kind, link]
+
+  - type: finance.planned_due
+    category: finance
+    template: finance_planned_due
+    channels: [email, in_app, push]
+    severity: warning
+    required: [workspace, type, amount, due_on, state, link]
+    optional: [note]
+
+  - type: finance.savings_reminder
+    category: finance
+    template: finance_savings_reminder
+    channels: [email, in_app, push]
+    required: [workspace, goal, state, amount, target, link]
+    optional: [due_on, percent]
+
+  - type: finance.account_access
+    category: finance
+    template: finance_account_access
+    channels: [in_app, push]
+    required: [workspace, account, level, link]
+    optional: [by]
+
+  - type: finance.member_activity
+    category: finance
+    template: finance_member_activity
+    channels: [in_app, push]
+    required: [workspace, line, link]
+    optional: [actor]
+    digest: {window: 15m, group_by: [workspace, actor]}

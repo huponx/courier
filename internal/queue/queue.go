@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/huponx/gocommon/realtime"
 	courierv1 "github.com/huponx/protogen/go/courier/v1"
 	"github.com/redis/go-redis/v9"
 )
@@ -42,6 +43,7 @@ type Message struct {
 
 type Client struct {
 	rdb *redis.Client
+	bus *realtime.Bus // the inbox pub/sub, over the same connection pool
 }
 
 func New(ctx context.Context, redisURL string) (*Client, error) {
@@ -53,7 +55,7 @@ func New(ctx context.Context, redisURL string) (*Client, error) {
 	if err := rdb.Ping(ctx).Err(); err != nil {
 		return nil, fmt.Errorf("redis ping: %w", err)
 	}
-	return &Client{rdb: rdb}, nil
+	return &Client{rdb: rdb, bus: realtime.Wrap(rdb)}, nil
 }
 
 func (c *Client) Close() error {
@@ -196,48 +198,13 @@ type InboxItemJSON struct {
 
 // PublishInbox is fire and forget: a subscriber that is not connected loses the message and reads the inbox later.
 func (c *Client) PublishInbox(ctx context.Context, userID string, ev InboxEvent) error {
-	raw, err := json.Marshal(ev)
-	if err != nil {
-		return err
-	}
-	return c.rdb.Publish(ctx, InboxChannel(userID), raw).Err()
+	return c.bus.Publish(ctx, InboxChannel(userID), ev)
 }
 
 // SubscribeInbox delivers the inbox events of a user until ctx ends. The returned channel closes then; a message that
 // cannot be decoded is skipped.
 func (c *Client) SubscribeInbox(ctx context.Context, userID string) (<-chan InboxEvent, error) {
-	sub := c.rdb.Subscribe(ctx, InboxChannel(userID))
-	// wait for the subscription to be confirmed: an event published right after this returns is not lost
-	if _, err := sub.Receive(ctx); err != nil {
-		_ = sub.Close()
-		return nil, err
-	}
-	out := make(chan InboxEvent, 16)
-	go func() {
-		defer close(out)
-		defer sub.Close()
-		in := sub.Channel()
-		for {
-			select {
-			case <-ctx.Done():
-				return
-			case m, ok := <-in:
-				if !ok {
-					return
-				}
-				var ev InboxEvent
-				if json.Unmarshal([]byte(m.Payload), &ev) != nil {
-					continue
-				}
-				select {
-				case out <- ev:
-				case <-ctx.Done():
-					return
-				}
-			}
-		}
-	}()
-	return out, nil
+	return realtime.Subscribe[InboxEvent](ctx, c.bus, InboxChannel(userID))
 }
 
 // StreamStats is the depth of the work queue: the messages in the stream and those delivered to a worker and not
