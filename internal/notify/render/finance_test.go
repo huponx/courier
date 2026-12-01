@@ -66,6 +66,20 @@ func TestFinanceTemplates(t *testing.T) {
 	delete(bare, "due_on")
 	delete(bare, "percent")
 	cases = append(cases, tc{"finance_savings_reminder", inApp, bare, "120,000,000 VND"})
+	// installments: both types, with and without the optional workspace
+	inst := func(ws string) map[string]string {
+		d := map[string]string{"name": "Laptop", "period": "2/6", "remaining": "2,000,000 ₫", "amount_due": "5,000,000 ₫", "account": "Visa", "due_on": "2026-12-05", "link": "https://money.example.com/w/1/installments/p1"}
+		if ws != "" {
+			d["workspace"] = ws
+		}
+		return d
+	}
+	for _, id := range []string{"finance_installment_due", "finance_installment_overdue"} {
+		for _, ws := range []string{"Home", ""} {
+			cases = append(cases, tc{id, inApp, inst(ws), "2,000,000 ₫"}, tc{id, inApp, inst(ws), "5,000,000 ₫"}, tc{id, inApp, inst(ws), "2/6"},
+				tc{id, email, inst(ws), "https://money.example.com/w/1/installments/p1"}, tc{id, email, inst(ws), "Visa"})
+		}
+	}
 	// the note is optional
 	noNote := planned("due", "expense")
 	delete(noNote, "note")
@@ -100,6 +114,12 @@ func TestFinanceTemplates(t *testing.T) {
 	viOver, _ := r.Render("vi", "finance_planned_due", inApp, planned("overdue", "income"))
 	if due.Subject == overdue.Subject || !strings.Contains(viOver.Text, "Khoản thu") || !strings.Contains(viOver.Subject, "quá hạn") {
 		t.Errorf("planned states: %q %q %q", due.Subject, overdue.Subject, viOver.Text)
+	}
+	iDue, _ := r.Render("en", "finance_installment_due", inApp, inst("Home"))
+	iOver, _ := r.Render("en", "finance_installment_overdue", inApp, inst("Home"))
+	viIOver, _ := r.Render("vi", "finance_installment_overdue", inApp, inst("Home"))
+	if iDue.Subject == iOver.Subject || !strings.Contains(iOver.Text, "left of") || !strings.Contains(viIOver.Subject, "quá hạn") {
+		t.Errorf("installment states: %q %q %q", iDue.Subject, iOver.Subject, viIOver.Subject)
 	}
 	// a title per state, in both languages
 	titles := map[string]bool{}

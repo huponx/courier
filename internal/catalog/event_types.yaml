@@ -143,6 +143,22 @@ event_types:
     required: [workspace, type, amount, due_on, state, link]
     optional: [note]
 
+  - type: finance.installment_due
+    category: finance
+    template: finance_installment_due
+    channels: [email, in_app, push]
+    severity: warning
+    required: [name, period, remaining, amount_due, account, due_on, link]
+    optional: [workspace]
+
+  - type: finance.installment_overdue
+    category: finance
+    template: finance_installment_overdue
+    channels: [email, in_app, push]
+    severity: warning
+    required: [name, period, remaining, amount_due, account, due_on, link]
+    optional: [workspace]
+
   - type: finance.savings_reminder
     category: finance
     template: finance_savings_reminder
