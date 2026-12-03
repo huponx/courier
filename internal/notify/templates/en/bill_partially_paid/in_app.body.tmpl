@@ -1,0 +1,1 @@
+{{if eq .direction "receivable"}}{{.bill}}: {{.remaining}} is still to collect{{if .counterparty}} from {{.counterparty}}{{end}} (total {{.amount}}).{{else}}{{.bill}}: {{.remaining}} is still to pay{{if .counterparty}} to {{.counterparty}}{{end}} (total {{.amount}}).{{end}} It is due on {{.due_on}}.

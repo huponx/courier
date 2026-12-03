@@ -1,0 +1,7 @@
+Hello {{.name}},
+
+{{if eq .direction "receivable"}}{{.bill}}: {{.remaining}} is still to collect{{if .counterparty}} from {{.counterparty}}{{end}} (total {{.amount}}).{{else}}{{.bill}}: {{.remaining}} is still to pay{{if .counterparty}} to {{.counterparty}}{{end}} (total {{.amount}}).{{end}} It is due on {{.due_on}}.
+
+Open the bill: {{.link}}
+
+You can turn these reminders off in the settings of the workspace, or in your notification preferences.

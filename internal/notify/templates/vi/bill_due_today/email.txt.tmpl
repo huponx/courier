@@ -1,0 +1,7 @@
+Xin chào {{.name}},
+
+{{if eq .direction "receivable"}}{{.bill}}: bạn cần thu {{.amount}}{{if .counterparty}} từ {{.counterparty}}{{end}}.{{else}}{{.bill}}: bạn cần trả {{.amount}}{{if .counterparty}} cho {{.counterparty}}{{end}}.{{end}} Đến hạn hôm nay ({{.due_on}}).
+
+Xem hóa đơn: {{.link}}
+
+Bạn có thể tắt nhắc nhở này trong phần cài đặt của workspace, hoặc trong tùy chọn thông báo của bạn.
