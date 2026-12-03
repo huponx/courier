@@ -180,3 +180,122 @@ event_types:
     required: [workspace, line, link]
     optional: [actor]
     digest: {window: 15m, group_by: [workspace, actor]}
+
+  # --- bill (the billing service) -------------------------------------------------------------------------------------
+  # Reminders of the bills of a workspace, sent by the billing worker to the owner and the assignee of the bill. One type
+  # per state; `direction` picks the wording: payable = "you need to pay", receivable = "you need to collect".
+  # Data keys (all strings; the worker formats money and dates):
+  #   workspace     name of the workspace
+  #   bill          name of the bill (not `name`: that one is the recipient)
+  #   direction     payable | receivable
+  #   amount        current obligation, formatted with its currency ("1,000,000 VND")
+  #   due_on        due date, ISO YYYY-MM-DD
+  #   link          deep link to the bill in the bill web app
+  #   counterparty  optional: who is paid or who pays
+  #   remaining     bill.partially_paid only (required there): what is left to pay or collect, formatted
+  #   amount_minor, remaining_minor, currency, paid   optional raw values (int64 as decimal strings, ISO 4217 code,
+  #                                                    formatted paid amount) for clients that format on their own
+  # Template ids: bill_due_soon, bill_due_today, bill_overdue, bill_partially_paid (email, in_app; push reuses in_app).
+  # Notification key of the worker: billing:<workspace>:<bill>:<due>:<state>. Timing: due_soon 3 days before due_on,
+  # due_today on due_on, overdue after due_on (only for bills due within the last 7 days), partially_paid reminder
+  # for a bill that is partly paid and not settled.
+  - type: bill.due_soon
+    category: bill
+    template: bill_due_soon
+    channels: [email, in_app, push]
+    severity: info
+    required: [workspace, bill, direction, amount, due_on, link]
+    optional: [counterparty, amount_minor, currency]
+
+  - type: bill.due_today
+    category: bill
+    template: bill_due_today
+    channels: [email, in_app, push]
+    severity: warning
+    required: [workspace, bill, direction, amount, due_on, link]
+    optional: [counterparty, amount_minor, currency]
+
+  - type: bill.overdue
+    category: bill
+    template: bill_overdue
+    channels: [email, in_app, push]
+    severity: warning
+    required: [workspace, bill, direction, amount, due_on, link]
+    optional: [counterparty, amount_minor, currency]
+
+  - type: bill.partially_paid
+    category: bill
+    template: bill_partially_paid
+    channels: [email, in_app, push]
+    severity: info
+    required: [workspace, bill, direction, amount, remaining, due_on, link]
+    optional: [counterparty, amount_minor, remaining_minor, currency, paid]
+
+  # Events of the bills of a workspace, sent by billing when something happens to someone (the reminders above are by
+  # the calendar). Channels in_app and push; the switches of the workspace (Settings of the bill app) decide whether
+  # billing sends them at all. Data keys (all strings; billing formats the money):
+  #   workspace   name of the workspace
+  #   bill        name of the bill or of the recurring bill
+  #   direction   payable | receivable
+  #   amount      payment: the amount of the payment; assigned: the amount of the bill, formatted with its currency
+  #   link        deep link in the bill web app
+  #   actor       optional: who did it (display name)
+  # Notification keys of billing: billing:<workspace>:<bill|payment|operation|template>:<id>:<state>.
+  # bill.assigned: a bill or recurring bill was given or handed to the recipient (never sent to the one who did it).
+  # bill.payment_review: a payment restored in Finance does not match and needs a decision.
+  # bill.payment_voided: a payment was deleted in Finance, the bill is unpaid again.
+  # bill.payment_failed: a payment did not finish and needs a decision (reconcile it or try again).
+  - type: bill.assigned
+    category: bill
+    template: bill_assigned
+    channels: [in_app, push]
+    severity: info
+    required: [workspace, bill, direction, amount, link]
+    optional: [actor]
+
+  - type: bill.payment_review
+    category: bill
+    template: bill_payment_review
+    channels: [in_app, push]
+    severity: warning
+    required: [workspace, bill, direction, amount, link]
+
+  - type: bill.payment_voided
+    category: bill
+    template: bill_payment_voided
+    channels: [in_app, push]
+    severity: warning
+    required: [workspace, bill, direction, amount, link]
+    optional: [actor]
+
+  - type: bill.payment_failed
+    category: bill
+    template: bill_payment_failed
+    channels: [in_app, push]
+    severity: warning
+    required: [workspace, bill, direction, amount, link]
+
+  # Notification keys of integration: integration:connection:<connection id>:<status>, period = the time of the change.
+  # integration.provider_login_failed: a connection of the user stopped syncing and needs them: the provider refused the
+  # login or the saved login cannot be read (reason auth_failed | credentials_unreadable), or it asked for a captcha or a
+  # one-time code (reason action_required). Sent to the owner of the connection once per change of status; never carries a
+  # password, a token or a provider response. link (optional) is the integrations page of the bill app.
+  - type: integration.provider_login_failed
+    category: integration
+    template: integration_provider_login_failed
+    channels: [in_app, push]
+    severity: warning
+    required: [provider, connection, reason]
+    optional: [link]
+
+  # integration.usage_threshold: the consumption (kWh) of the current month of an electricity connection passed a threshold
+  # the user chose. Sent to the owner of the connection once per (connection, month, threshold); key
+  # integration:usage:<connection>:<month>:<threshold>. month is YYYY-MM, threshold and total are kWh with at most one
+  # decimal; link (optional) is the overview page of the EVN web app.
+  - type: integration.usage_threshold
+    category: integration
+    template: integration_usage_threshold
+    channels: [in_app, push]
+    severity: warning
+    required: [provider, connection, month, threshold, total]
+    optional: [link]

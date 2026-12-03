@@ -1,0 +1,1 @@
+{{if eq .direction "receivable"}}{{.bill}}: you still need to collect {{.amount}}{{if .counterparty}} from {{.counterparty}}{{end}}.{{else}}{{.bill}}: you still need to pay {{.amount}}{{if .counterparty}} to {{.counterparty}}{{end}}.{{end}} It was due on {{.due_on}}.
