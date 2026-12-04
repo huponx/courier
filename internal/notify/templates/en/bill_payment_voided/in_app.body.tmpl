@@ -1,1 +1,1 @@
-{{.bill}}: a payment of {{.amount}} was deleted{{if .actor}} by {{.actor}}{{end}} in Finance, so the bill is {{if eq .direction "receivable"}}uncollected{{else}}unpaid{{end}} again ({{.workspace}}).
+{{.bill}}: a payment of {{money .amount}} was deleted{{if .actor}} by {{.actor}}{{end}} in Finance, so the bill is {{if eq .direction "receivable"}}uncollected{{else}}unpaid{{end}} again ({{.workspace}}).

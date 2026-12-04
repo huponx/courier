@@ -5,6 +5,7 @@ package catalog
 import (
 	_ "embed"
 	"fmt"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -150,7 +151,7 @@ func (et EventType) Validate(data map[string]string) error {
 	}
 	var unknown []string
 	for k := range data {
-		if !allowed[k] {
+		if !allowed[k] && !et.localized(k) {
 			unknown = append(unknown, k)
 		}
 	}
@@ -162,6 +163,16 @@ func (et EventType) Validate(data map[string]string) error {
 		return fmt.Errorf("%s data: %s", et.Type, strings.Join(problems, ", "))
 	}
 	return nil
+}
+
+// localeSuffix is the end of a key that carries a value in one language: scope_vi, scope_en.
+var localeSuffix = regexp.MustCompile(`^(.+)_[a-z]{2}$`)
+
+// localized reports whether k is the value in one language of a declared key (`<key>_<xx>`, two letters): a caller whose
+// values have a name per language sends them all, and the template of a locale picks its own with `tr` (see render).
+func (et EventType) localized(k string) bool {
+	m := localeSuffix.FindStringSubmatch(k)
+	return m != nil && (contains(et.Required, m[1]) || contains(et.Optional, m[1]))
 }
 
 // TemplateFor returns the template of an event type; a name that is not in the catalog (an event written by

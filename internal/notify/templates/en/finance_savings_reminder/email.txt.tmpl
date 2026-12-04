@@ -1,6 +1,6 @@
 Hello {{.name}},
 
-{{if eq .state "monthly"}}Time to set aside money for {{.goal}}: {{.amount}} of {{.target}} saved{{if .percent}} ({{.percent}}%){{end}}.{{else if eq .state "deadline"}}{{.goal}} is due on {{.due_on}}: {{.amount}} of {{.target}} saved{{if .percent}} ({{.percent}}%){{end}}.{{else if eq .state "overdue"}}The target date of {{.goal}} ({{.due_on}}) has passed: {{.amount}} of {{.target}} saved{{if .percent}} ({{.percent}}%){{end}}.{{else if eq .state "behind"}}{{.goal}} is behind its plan: {{.amount}} of {{.target}} saved{{if .percent}} ({{.percent}}%){{end}}{{if .due_on}}, target date {{.due_on}}{{end}}.{{else}}You reached {{.goal}}: {{.amount}} saved of the {{.target}} target.{{end}}
+{{if eq .state "monthly"}}Time to set aside money for {{.goal}}: {{money .amount}} of {{money .target}} saved{{if .percent}} ({{.percent}}%){{end}}.{{else if eq .state "deadline"}}{{.goal}} is due on {{date .due_on}}: {{money .amount}} of {{money .target}} saved{{if .percent}} ({{.percent}}%){{end}}.{{else if eq .state "overdue"}}The target date of {{.goal}} ({{date .due_on}}) has passed: {{money .amount}} of {{money .target}} saved{{if .percent}} ({{.percent}}%){{end}}.{{else if eq .state "behind"}}{{.goal}} is behind its plan: {{money .amount}} of {{money .target}} saved{{if .percent}} ({{.percent}}%){{end}}{{if .due_on}}, target date {{date .due_on}}{{end}}.{{else}}You reached {{.goal}}: {{money .amount}} saved of the {{money .target}} target.{{end}}
 Setting money aside moves nothing: it stays in your accounts.
 
 Open the goal: {{.link}}

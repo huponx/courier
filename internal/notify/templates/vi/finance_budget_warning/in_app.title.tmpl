@@ -1,1 +1,1 @@
-{{if .scope}}Ngân sách {{.scope}} đã dùng {{.percent}}%{{else}}Ngân sách đã dùng {{.percent}}%{{end}}
+{{if (tr . "scope")}}Ngân sách {{(tr . "scope")}} đã dùng {{.percent}}%{{else}}Ngân sách đã dùng {{.percent}}%{{end}}

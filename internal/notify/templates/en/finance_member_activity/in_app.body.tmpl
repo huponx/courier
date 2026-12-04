@@ -1,1 +1,1 @@
-{{.workspace}}: {{.line}}
+{{.workspace}}: {{if .amount}}{{if eq .kind "income"}}+{{money .amount}} ({{.account}}){{else if eq .kind "expense"}}-{{money .amount}} ({{.account}}){{else}}{{money .amount}} ({{.account}} → {{.to_account}}){{end}}{{else}}{{.line}}{{end}}

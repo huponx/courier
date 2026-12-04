@@ -14,7 +14,8 @@
 #   severity    of the inbox item: info (default) | warning | critical
 #   mandatory   the user cannot turn it off (security)
 #   required    keys of `data` that must be present
-#   optional    keys that may be present; any other key is rejected
+#   optional    keys that may be present; any other key is rejected. A key `<k>_<xx>` (two letters, `scope_vi`) is the value of
+#               <k> in one language: the template shows it with {{tr . "k"}}, which falls back to `k`
 #               (`name`, `brand` and `logo_url` are always accepted: courier fills `name` from the user)
 event_types:
   - type: security.password_reset
@@ -134,6 +135,22 @@ event_types:
     channels: [email, in_app, push]
     severity: warning
     required: [workspace, counterparty, amount, due_on, state, kind, link]
+    optional: [period]
+
+  - type: finance.debt_rate_changed
+    category: finance
+    template: finance_debt_rate_changed
+    channels: [in_app, push]
+    # rate and amount are formatted by the sender ("10.5%", "12,000,000 VND"); amount = the next period; effective_on is ISO
+    required: [workspace, counterparty, rate, effective_on, amount, link]
+
+  - type: finance.debt_payment
+    category: finance
+    template: finance_debt_payment
+    channels: [in_app, push]
+    required: [workspace, actor, counterparty, amount, link]
+    optional: [period]
+    digest: {window: 15m, group_by: [workspace, actor]}
 
   - type: finance.planned_due
     category: finance
@@ -177,8 +194,10 @@ event_types:
     category: finance
     template: finance_member_activity
     channels: [in_app, push]
-    required: [workspace, line, link]
-    optional: [actor]
+    # kind = income | expense | transfer, with amount and account (and to_account for a transfer); `line` is the older,
+    # finished line of a caller that has not moved to them yet: the template shows it when there is no amount
+    required: [workspace, link]
+    optional: [actor, kind, amount, account, to_account, line]
     digest: {window: 15m, group_by: [workspace, actor]}
 
   # --- bill (the billing service) -------------------------------------------------------------------------------------

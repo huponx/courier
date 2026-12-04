@@ -1,1 +1,1 @@
-{{.bill}}: khoản {{.amount}} đã bị xóa{{if .actor}} bởi {{.actor}}{{end}} bên Finance, nên hóa đơn quay lại trạng thái {{if eq .direction "receivable"}}chưa thu{{else}}chưa trả{{end}} ({{.workspace}}).
+{{.bill}}: khoản {{money .amount}} đã bị xóa{{if .actor}} bởi {{.actor}}{{end}} bên Finance, nên hóa đơn quay lại trạng thái {{if eq .direction "receivable"}}chưa thu{{else}}chưa trả{{end}} ({{.workspace}}).

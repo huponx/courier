@@ -1,1 +1,1 @@
-{{if .scope}}{{.scope}} budget at {{.percent}}%{{else}}Budget at {{.percent}}%{{end}}
+{{if (tr . "scope")}}{{(tr . "scope")}} budget at {{.percent}}%{{else}}Budget at {{.percent}}%{{end}}

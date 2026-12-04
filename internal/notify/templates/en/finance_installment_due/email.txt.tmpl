@@ -1,6 +1,6 @@
 Hello,
 
-{{.name}}: installment {{.period}} on {{.account}} is due today ({{.due_on}}). {{.remaining}} left of {{.amount_due}}.
+{{.name}}: installment {{.period}} on {{.account}} is due today ({{date .due_on}}). {{money .remaining}} left of {{money .amount_due}}.
 
 Open the plan: {{.link}}
 

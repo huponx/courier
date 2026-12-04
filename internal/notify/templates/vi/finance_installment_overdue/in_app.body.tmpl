@@ -1,1 +1,1 @@
-{{.name}}: kỳ {{.period}} của thẻ {{.account}} đã đến hạn vào ngày {{.due_on}}. {{.remaining}} còn lại trên tổng {{.amount_due}}.
+{{.name}}: kỳ {{.period}} của thẻ {{.account}} đã đến hạn vào ngày {{date .due_on}}. {{money .remaining}} còn lại trên tổng {{money .amount_due}}.

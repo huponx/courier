@@ -1,6 +1,6 @@
 Hello {{.name}},
 
-{{if eq .direction "receivable"}}{{.bill}}: {{.remaining}} is still to collect{{if .counterparty}} from {{.counterparty}}{{end}} (total {{.amount}}).{{else}}{{.bill}}: {{.remaining}} is still to pay{{if .counterparty}} to {{.counterparty}}{{end}} (total {{.amount}}).{{end}} It is due on {{.due_on}}.
+{{if eq .direction "receivable"}}{{.bill}}: {{money .remaining}} is still to collect{{if .counterparty}} from {{.counterparty}}{{end}} (total {{money .amount}}).{{else}}{{.bill}}: {{money .remaining}} is still to pay{{if .counterparty}} to {{.counterparty}}{{end}} (total {{money .amount}}).{{end}} It is due on {{date .due_on}}.
 
 Open the bill: {{.link}}
 

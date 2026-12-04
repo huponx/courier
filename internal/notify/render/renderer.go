@@ -78,39 +78,40 @@ func (r *Renderer) Render(locale, templateID string, ch courierv1.Channel, data 
 		return notify.Message{}, err
 	}
 	slug, _ := notify.TemplateSlug(ch)
+	loc := localeOf(path.Dir(dir))
 	data = r.withDefaults(data)
 
 	var msg notify.Message
 	switch ch {
 	case courierv1.Channel_CHANNEL_EMAIL:
-		msg.Subject, err = execText(r.fs, path.Join(dir, slug+".subject.tmpl"), data)
+		msg.Subject, err = execText(r.fs, loc, path.Join(dir, slug+".subject.tmpl"), data)
 		if err != nil {
 			return notify.Message{}, err
 		}
 		if exists(r.fs, path.Join(dir, slug+".txt.tmpl")) {
-			msg.Text, err = execText(r.fs, path.Join(dir, slug+".txt.tmpl"), data)
+			msg.Text, err = execText(r.fs, loc, path.Join(dir, slug+".txt.tmpl"), data)
 			if err != nil {
 				return notify.Message{}, err
 			}
 		}
 		if exists(r.fs, path.Join(dir, slug+".html.tmpl")) {
-			msg.HTML, err = execHTML(r.fs, path.Join(dir, slug+".html.tmpl"), path.Join(path.Dir(dir), layoutFile), data)
+			msg.HTML, err = execHTML(r.fs, loc, path.Join(dir, slug+".html.tmpl"), path.Join(path.Dir(dir), layoutFile), data)
 			if err != nil {
 				return notify.Message{}, err
 			}
 		}
 	case courierv1.Channel_CHANNEL_TELEGRAM:
-		msg.Text, err = execText(r.fs, path.Join(dir, slug+".txt.tmpl"), data)
+		msg.Text, err = execText(r.fs, loc, path.Join(dir, slug+".txt.tmpl"), data)
 		if err != nil {
 			return notify.Message{}, err
 		}
 	case courierv1.Channel_CHANNEL_IN_APP, courierv1.Channel_CHANNEL_PUSH:
 		// the title is the Subject, the body is the Text
-		msg.Subject, err = execText(r.fs, path.Join(dir, slug+".title.tmpl"), data)
+		msg.Subject, err = execText(r.fs, loc, path.Join(dir, slug+".title.tmpl"), data)
 		if err != nil {
 			return notify.Message{}, err
 		}
-		msg.Text, err = execText(r.fs, path.Join(dir, slug+".body.tmpl"), data)
+		msg.Text, err = execText(r.fs, loc, path.Join(dir, slug+".body.tmpl"), data)
 		if err != nil {
 			return notify.Message{}, err
 		}
@@ -178,17 +179,21 @@ func lines(s string) []string {
 	return out
 }
 
-var (
-	htmlFuncs = template.FuncMap{"lines": lines}
-	textFuncs = texttemplate.FuncMap{"lines": lines}
-)
+// htmlFuncs and textFuncs add `date` and `money` of the locale of the template (see format.go).
+func htmlFuncs(locale string) template.FuncMap {
+	return template.FuncMap{"lines": lines, "date": func(s string) string { return date(locale, s) }, "money": func(s string) string { return money(locale, s) }, "tr": func(data map[string]string, key string) string { return tr(locale, data, key) }}
+}
 
-func execText(fsys fs.FS, name string, data map[string]string) (string, error) {
+func textFuncs(locale string) texttemplate.FuncMap {
+	return texttemplate.FuncMap{"lines": lines, "date": func(s string) string { return date(locale, s) }, "money": func(s string) string { return money(locale, s) }, "tr": func(data map[string]string, key string) string { return tr(locale, data, key) }}
+}
+
+func execText(fsys fs.FS, locale, name string, data map[string]string) (string, error) {
 	raw, err := fs.ReadFile(fsys, name)
 	if err != nil {
 		return "", err
 	}
-	tpl, err := texttemplate.New(path.Base(name)).Funcs(textFuncs).Option("missingkey=zero").Parse(string(raw))
+	tpl, err := texttemplate.New(path.Base(name)).Funcs(textFuncs(locale)).Option("missingkey=zero").Parse(string(raw))
 	if err != nil {
 		return "", fmt.Errorf("parse %s: %w", name, err)
 	}
@@ -203,7 +208,7 @@ func execText(fsys fs.FS, name string, data map[string]string) (string, error) {
 // footer. The page of a template is its "content" block; a locale without a layout sends the page as it is.
 const layoutFile = "layout.html.tmpl"
 
-func execHTML(fsys fs.FS, name, layout string, data map[string]string) (string, error) {
+func execHTML(fsys fs.FS, locale, name, layout string, data map[string]string) (string, error) {
 	raw, err := fs.ReadFile(fsys, name)
 	if err != nil {
 		return "", err
@@ -215,14 +220,14 @@ func execHTML(fsys fs.FS, name, layout string, data map[string]string) (string, 
 		if err != nil {
 			return "", err
 		}
-		if tpl, err = template.New("layout").Funcs(htmlFuncs).Option("missingkey=zero").Parse(string(lraw)); err != nil {
+		if tpl, err = template.New("layout").Funcs(htmlFuncs(locale)).Option("missingkey=zero").Parse(string(lraw)); err != nil {
 			return "", fmt.Errorf("parse %s: %w", layout, err)
 		}
 		if _, err = tpl.New("content").Parse(string(raw)); err != nil {
 			return "", fmt.Errorf("parse %s: %w", name, err)
 		}
 		run = "layout"
-	} else if tpl, err = template.New(run).Funcs(htmlFuncs).Option("missingkey=zero").Parse(string(raw)); err != nil {
+	} else if tpl, err = template.New(run).Funcs(htmlFuncs(locale)).Option("missingkey=zero").Parse(string(raw)); err != nil {
 		return "", fmt.Errorf("parse %s: %w", name, err)
 	}
 	var buf bytes.Buffer
