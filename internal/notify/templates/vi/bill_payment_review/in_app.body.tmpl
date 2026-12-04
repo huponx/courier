@@ -1,1 +1,1 @@
-{{.bill}}: khoản {{.amount}} được khôi phục bên Finance nhưng không khớp với hóa đơn. Mở hóa đơn để {{if eq .direction "receivable"}}chấp nhận hoặc từ chối khoản thu{{else}}chấp nhận hoặc từ chối khoản trả{{end}} ({{.workspace}}).
+{{.bill}}: khoản {{money .amount}} được khôi phục bên Finance nhưng không khớp với hóa đơn. Mở hóa đơn để {{if eq .direction "receivable"}}chấp nhận hoặc từ chối khoản thu{{else}}chấp nhận hoặc từ chối khoản trả{{end}} ({{.workspace}}).

@@ -1,6 +1,6 @@
 Xin chào,
 
-{{.name}}: kỳ {{.period}} của thẻ {{.account}} đến hạn hôm nay ({{.due_on}}). {{.remaining}} còn lại trên tổng {{.amount_due}}.
+{{.name}}: kỳ {{.period}} của thẻ {{.account}} đến hạn hôm nay ({{date .due_on}}). {{money .remaining}} còn lại trên tổng {{money .amount_due}}.
 
 Xem kế hoạch: {{.link}}
 

@@ -1,1 +1,1 @@
-{{if eq .direction "receivable"}}{{.bill}}: you need to collect {{.amount}}{{if .counterparty}} from {{.counterparty}}{{end}}.{{else}}{{.bill}}: you need to pay {{.amount}}{{if .counterparty}} to {{.counterparty}}{{end}}.{{end}} It is due today ({{.due_on}}).
+{{if eq .direction "receivable"}}{{.bill}}: you need to collect {{money .amount}}{{if .counterparty}} from {{.counterparty}}{{end}}.{{else}}{{.bill}}: you need to pay {{money .amount}}{{if .counterparty}} to {{.counterparty}}{{end}}.{{end}} It is due today ({{date .due_on}}).

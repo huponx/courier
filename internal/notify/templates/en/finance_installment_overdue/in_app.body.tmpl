@@ -1,1 +1,1 @@
-{{.name}}: installment {{.period}} on {{.account}} was due on {{.due_on}}. {{.remaining}} left of {{.amount_due}}.
+{{.name}}: installment {{.period}} on {{.account}} was due on {{date .due_on}}. {{money .remaining}} left of {{money .amount_due}}.

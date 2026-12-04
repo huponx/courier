@@ -140,3 +140,15 @@ func TestParseDigest(t *testing.T) {
 		t.Errorf("key %q", k)
 	}
 }
+
+func TestLocalizedKeysOfADeclaredKey(t *testing.T) {
+	et := EventType{Type: "x.y", Required: []string{"link"}, Optional: []string{"scope"}}
+	if err := et.Validate(map[string]string{"link": "l", "scope": "Bills", "scope_vi": "Hóa đơn", "scope_en": "Bills"}); err != nil {
+		t.Fatalf("the value of a declared key in a language is accepted: %v", err)
+	}
+	for _, k := range []string{"other_vi", "scope_vie", "scope_V1", "scope_"} {
+		if err := et.Validate(map[string]string{"link": "l", k: "x"}); err == nil {
+			t.Errorf("%s must be unknown", k)
+		}
+	}
+}

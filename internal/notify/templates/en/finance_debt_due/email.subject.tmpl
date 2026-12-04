@@ -1,1 +1,1 @@
-{{if eq .state "overdue"}}Debt overdue{{else if eq .state "today"}}Debt due today{{else}}Debt due soon{{end}}: {{.counterparty}}
+{{if eq .state "overdue"}}Debt overdue{{else if eq .state "today"}}Debt due today{{else}}Debt due soon{{end}}: {{.counterparty}}{{if .period}} · Period {{.period}}{{end}}

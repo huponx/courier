@@ -1,6 +1,6 @@
 Xin chào {{.name}},
 
-{{if eq .direction "receivable"}}{{.bill}}: còn {{.remaining}} cần thu{{if .counterparty}} từ {{.counterparty}}{{end}} (tổng {{.amount}}).{{else}}{{.bill}}: còn {{.remaining}} cần trả{{if .counterparty}} cho {{.counterparty}}{{end}} (tổng {{.amount}}).{{end}} Đến hạn vào ngày {{.due_on}}.
+{{if eq .direction "receivable"}}{{.bill}}: còn {{money .remaining}} cần thu{{if .counterparty}} từ {{.counterparty}}{{end}} (tổng {{money .amount}}).{{else}}{{.bill}}: còn {{money .remaining}} cần trả{{if .counterparty}} cho {{.counterparty}}{{end}} (tổng {{money .amount}}).{{end}} Đến hạn vào ngày {{date .due_on}}.
 
 Xem hóa đơn: {{.link}}
 

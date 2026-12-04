@@ -1,1 +1,1 @@
-{{.workspace}}: đã chi {{.spent}} so với ngân sách {{.budget}} ({{.percent}}%){{if .scope}} cho {{.scope}}{{end}} trong tháng này.
+{{.workspace}}: đã chi {{money .spent}} so với ngân sách {{money .budget}} ({{.percent}}%){{if (tr . "scope")}} cho {{(tr . "scope")}}{{end}} trong tháng này.
