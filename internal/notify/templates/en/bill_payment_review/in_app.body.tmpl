@@ -1,1 +1,1 @@
-{{.bill}}: a payment of {{.amount}} was restored in Finance but does not match the bill. Open it to {{if eq .direction "receivable"}}accept or reject the receipt{{else}}accept or reject the payment{{end}} ({{.workspace}}).
+{{.bill}}: a payment of {{money .amount}} was restored in Finance but does not match the bill. Open it to {{if eq .direction "receivable"}}accept or reject the receipt{{else}}accept or reject the payment{{end}} ({{.workspace}}).

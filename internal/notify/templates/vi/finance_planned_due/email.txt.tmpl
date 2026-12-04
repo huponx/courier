@@ -1,6 +1,6 @@
 Xin chào {{.name}},
 
-{{if eq .type "income"}}Khoản thu{{else if eq .type "transfer"}}Khoản chuyển tiền{{else}}Khoản chi{{end}} {{.amount}} {{if eq .state "overdue"}}dự kiến vào ngày {{.due_on}}{{else}}dự kiến hôm nay ({{.due_on}}){{end}}{{if .note}}: {{.note}}{{end}}.
+{{if eq .type "income"}}Khoản thu{{else if eq .type "transfer"}}Khoản chuyển tiền{{else}}Khoản chi{{end}} {{money .amount}} {{if eq .state "overdue"}}dự kiến vào ngày {{date .due_on}}{{else}}dự kiến hôm nay ({{date .due_on}}){{end}}{{if .note}}: {{.note}}{{end}}.
 Giao dịch chưa hoàn thành: số dư chỉ thay đổi khi bạn đánh dấu hoàn thành.
 
 Xem giao dịch: {{.link}}

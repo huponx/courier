@@ -25,7 +25,7 @@ func TestFinanceTemplates(t *testing.T) {
 	access := func(level string) map[string]string {
 		return map[string]string{"workspace": "Home", "account": "Savings", "level": level, "by": "An", "link": "https://money.example.com/w/1/accounts/a1"}
 	}
-	activity := map[string]string{"workspace": "Home", "actor": "An", "line": "-50,000 VND (Cash)", "link": "https://money.example.com/w/1/transactions"}
+	activity := map[string]string{"workspace": "Home", "actor": "An", "kind": "expense", "amount": "50,000 VND", "account": "Cash", "link": "https://money.example.com/w/1/transactions"}
 	digest := map[string]string{"workspace": "Home", "actor": "An", "line": "-50,000 VND (Cash)", "link": "x", "count": "3", "items": "-50,000 VND (Cash)\n+10,000 VND (Cash)"}
 
 	type tc struct {
@@ -45,7 +45,7 @@ func TestFinanceTemplates(t *testing.T) {
 		{"finance_account_access", inApp, access("write"), "Savings"},
 		{"finance_account_access", inApp, access("none"), "Savings"},
 		{"finance_account_access", inApp, map[string]string{"workspace": "Home", "account": "Savings", "level": "view", "link": "x"}, "Savings"},
-		{"finance_member_activity", inApp, activity, "-50,000 VND (Cash)"},
+		{"finance_member_activity", inApp, activity, "50,000 VND"},
 		{"finance_member_activity_digest", inApp, digest, "+10,000 VND (Cash)"},
 	}
 	for _, state := range []string{"soon", "today", "overdue"} {
@@ -80,6 +80,40 @@ func TestFinanceTemplates(t *testing.T) {
 				tc{id, email, inst(ws), "https://money.example.com/w/1/installments/p1"}, tc{id, email, inst(ws), "Visa"})
 		}
 	}
+	// debt period (optional), rate change, payment and its digest
+	for _, loc := range []string{"en", "vi"} {
+		withP := debt("soon", "borrow")
+		withP["period"] = "5/240"
+		for _, ch := range []courierv1.Channel{inApp, email} {
+			a, err := r.Render(loc, "finance_debt_due", ch, withP)
+			if err != nil {
+				t.Fatal(err)
+			}
+			b, _ := r.Render(loc, "finance_debt_due", ch, debt("soon", "borrow"))
+			if !strings.Contains(a.Subject+a.Text+a.HTML, "5/240") || strings.Contains(b.Subject+b.Text+b.HTML, "5/240") {
+				t.Errorf("%s debt_due period: %+v / %+v", loc, a, b)
+			}
+		}
+		rate := map[string]string{"workspace": "Home", "counterparty": "Nam", "rate": "10.5%", "effective_on": "2026-12-01", "amount": "12,000,000 VND", "link": "x"}
+		m, err := r.Render(loc, "finance_debt_rate_changed", inApp, rate)
+		if err != nil || !strings.Contains(m.Text, "10.5%") || !strings.Contains(m.Text, money(loc, "12,000,000 VND")) || !strings.Contains(m.Text, date(loc, "2026-12-01")) || !strings.Contains(m.Text, "Nam") {
+			t.Errorf("%s rate_changed: %v %+v", loc, err, m)
+		}
+		pay := map[string]string{"workspace": "Home", "actor": "An", "counterparty": "Nam", "amount": "3,000,000 VND", "link": "x"}
+		m, err = r.Render(loc, "finance_debt_payment", inApp, pay)
+		if err != nil || !strings.Contains(m.Subject+m.Text, "An") || !strings.Contains(m.Text, money(loc, "3,000,000 VND")) || !strings.Contains(m.Text, "Nam") || strings.Contains(m.Text, "()") || strings.Contains(m.Text, "5/240") {
+			t.Errorf("%s debt_payment: %v %+v", loc, err, m)
+		}
+		pay["period"] = "5/240"
+		m, err = r.Render(loc, "finance_debt_payment", inApp, pay)
+		if err != nil || !strings.Contains(m.Text, "5/240") {
+			t.Errorf("%s debt_payment period: %v %+v", loc, err, m)
+		}
+		m, err = r.Render(loc, "finance_debt_payment_digest", inApp, map[string]string{"workspace": "Home", "actor": "An", "count": "3", "items": "line one\nline two", "link": "x"})
+		if err != nil || !strings.Contains(m.Subject, "An") || !strings.Contains(m.Subject, "3") || !strings.Contains(m.Text, "line two") {
+			t.Errorf("%s debt_payment_digest: %v %+v", loc, err, m)
+		}
+	}
 	// the note is optional
 	noNote := planned("due", "expense")
 	delete(noNote, "note")
@@ -94,7 +128,7 @@ func TestFinanceTemplates(t *testing.T) {
 			if m.Subject == "" || m.Text == "" || strings.Contains(all, "{{") || strings.Contains(all, "<no value>") || strings.Contains(all, "%!") {
 				t.Fatalf("%s/%s: not rendered: %+v", loc, c.id, m)
 			}
-			if !strings.Contains(all, c.want) {
+			if !strings.Contains(all, money(loc, c.want)) {
 				t.Errorf("%s/%s: %q is missing in %q", loc, c.id, c.want, all)
 			}
 			if c.ch == email && (m.HTML == "" || !strings.Contains(m.HTML, "<!doctype html>")) {

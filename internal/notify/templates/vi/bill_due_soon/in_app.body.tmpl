@@ -1,1 +1,1 @@
-{{if eq .direction "receivable"}}{{.bill}}: bạn cần thu {{.amount}}{{if .counterparty}} từ {{.counterparty}}{{end}}.{{else}}{{.bill}}: bạn cần trả {{.amount}}{{if .counterparty}} cho {{.counterparty}}{{end}}.{{end}} Đến hạn vào ngày {{.due_on}}.
+{{if eq .direction "receivable"}}{{.bill}}: bạn cần thu {{money .amount}}{{if .counterparty}} từ {{.counterparty}}{{end}}.{{else}}{{.bill}}: bạn cần trả {{money .amount}}{{if .counterparty}} cho {{.counterparty}}{{end}}.{{end}} Đến hạn vào ngày {{date .due_on}}.

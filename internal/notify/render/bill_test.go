@@ -92,7 +92,7 @@ func TestBillEventTemplates(t *testing.T) {
 					if m.Subject == "" || m.Text == "" || strings.Contains(all, "{{") || strings.Contains(all, "<no value>") || strings.Contains(all, "%!") {
 						t.Fatalf("%s/%s/%s: not rendered: %+v", loc, ev, dir, m)
 					}
-					if !strings.Contains(m.Text, "Electricity") || !strings.Contains(m.Text, "1,000,000 VND") {
+					if !strings.Contains(m.Text, "Electricity") || !strings.Contains(m.Text, money(loc, "1,000,000 VND")) {
 						t.Errorf("%s/%s/%s: bill or amount missing in %q", loc, ev, dir, m.Text)
 					}
 					if (ev == "bill_assigned" || ev == "bill_payment_voided") && actor != "" && !strings.Contains(m.Text, actor) {

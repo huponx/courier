@@ -1,1 +1,1 @@
-{{.workspace}}: {{.spent}} spent of {{.budget}}{{if .scope}} on {{.scope}}{{end}} this month.
+{{.workspace}}: {{money .spent}} spent of {{money .budget}}{{if (tr . "scope")}} on {{(tr . "scope")}}{{end}} this month.
