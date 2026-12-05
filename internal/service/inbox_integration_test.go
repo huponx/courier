@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"net"
 	"os"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -55,14 +56,14 @@ func TestInboxEndToEnd(t *testing.T) {
 	t.Cleanup(st.Close)
 	pool, _ := pgxpool.New(ctx, pgURL+sep+"search_path="+schema)
 	t.Cleanup(pool.Close)
-	for _, f := range []string{"V41__courier_notifications.sql", "V42__courier_delivery_recipient.sql", "V43__courier_inbox.sql", "V44__courier_preferences.sql", "V45__courier_templates_broadcasts.sql", "V46__courier_webhooks.sql", "V47__courier_push.sql", "V48__courier_digest.sql", "V50__courier_broadcast_channels.sql"} {
-		b, err := os.ReadFile("../../../db-migration/migrations/sql/" + f)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if _, err := pool.Exec(ctx, string(b)); err != nil {
-			t.Fatal(err)
-		}
+	baseline, err := os.ReadFile("../../../db-migration/migrations/courier/V1__baseline.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// the baseline is a pg_dump of schema public (names qualified): the test schema takes its place
+	baselineSQL := regexp.MustCompile(`(?m)^SELECT pg_catalog\.set_config\('search_path'.*$`).ReplaceAllString(strings.ReplaceAll(string(baseline), "public.", schema+"."), "")
+	if _, err := pool.Exec(ctx, baselineSQL); err != nil {
+		t.Fatal(err)
 	}
 	q, err := queue.New(ctx, redisURL)
 	if err != nil {
