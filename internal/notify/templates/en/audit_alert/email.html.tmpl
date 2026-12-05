@@ -1,0 +1,4 @@
+<h1>Audit alert</h1>
+<p>Hello <strong>{{.name}}</strong>,</p>
+<p>The audit rule <strong>{{.rule}}</strong> fired: {{.count}} events in {{.window}}{{if .group}} ({{.group}}){{end}}.</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px;"><tr><td bgcolor="#4f46e5" style="border-radius:8px;"><a href="{{.link}}" style="display:inline-block;padding:13px 28px;font-size:15px;font-weight:600;line-height:20px;color:#ffffff;text-decoration:none;border-radius:8px;">See the events</a></td></tr></table>
