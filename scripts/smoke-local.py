@@ -168,7 +168,7 @@ for n in ("ann", "bob"):
 s, r = api("GET", f"/api/courier/deliveries?userId={uid}&channel=email&pageSize=5")
 lead = next((d for d in r["deliveries"] if d["eventType"] == "account.registration_pending"), None)
 check("two events, one pending delivery with merged=1", lead and lead.get("merged") == 1 and lead["delivery"]["status"] == "DELIVERY_STATUS_PENDING", [(d["eventType"], d.get("merged")) for d in r["deliveries"]])
-subprocess.run(["docker", "exec", "db-migration-postgres-1", "psql", "-U", "postgres", "-d", "app", "-c", f"update courier_deliveries set next_attempt_at = now() where id = '{lead['delivery']['id']}'"], capture_output=True)
+subprocess.run(["docker", "exec", "t-projects-postgres-1", "psql", "-U", "postgres", "-d", "app", "-c", f"update courier_deliveries set next_attempt_at = now() where id = '{lead['delivery']['id']}'"], capture_output=True)
 time.sleep(10)
 new = [f for f in os.listdir(ROOT + "/.local/mails") if f not in mails_before and f.endswith(".txt")]
 digest = [open(ROOT + "/.local/mails/" + f).read() for f in new]

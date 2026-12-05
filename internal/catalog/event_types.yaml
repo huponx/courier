@@ -318,3 +318,18 @@ event_types:
     severity: warning
     required: [provider, connection, month, threshold, total]
     optional: [link]
+
+  - type: audit.export_ready
+    category: audit
+    template: audit_export_ready
+    channels: [email, in_app]
+    required: [file_name, rows, format, expires_in, link]
+
+  - type: audit.alert
+    category: audit
+    template: audit_alert
+    channels: [email, in_app, push]
+    severity: critical
+    mandatory: true
+    required: [rule, count, window, link]
+    optional: [group, category]
