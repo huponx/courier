@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -28,14 +29,12 @@ func newTestStore(t *testing.T) *Store {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var sql []byte
-	for _, f := range []string{"V41__courier_notifications.sql", "V42__courier_delivery_recipient.sql", "V43__courier_inbox.sql", "V44__courier_preferences.sql", "V45__courier_templates_broadcasts.sql", "V46__courier_webhooks.sql", "V47__courier_push.sql", "V48__courier_digest.sql", "V50__courier_broadcast_channels.sql"} {
-		b, err := os.ReadFile("../../../db-migration/migrations/sql/" + f)
-		if err != nil {
-			t.Fatal(err)
-		}
-		sql = append(sql, b...)
+	baseline, err := os.ReadFile("../../../db-migration/migrations/courier/V1__baseline.sql")
+	if err != nil {
+		t.Fatal(err)
 	}
+	// the baseline is a pg_dump of schema public (names qualified): the test schema takes its place
+	sql := regexp.MustCompile(`(?m)^SELECT pg_catalog\.set_config\('search_path'.*$`).ReplaceAllString(strings.ReplaceAll(string(baseline), "public.", schema+"."), "")
 	if _, err := admin.Exec(ctx, "CREATE SCHEMA "+schema); err != nil {
 		t.Fatal(err)
 	}
