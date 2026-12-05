@@ -266,7 +266,7 @@ Web Push works out of the box locally: `scripts/local.sh` carries a fixed VAPID 
 Running the tests:
 
 ```bash
-cd courier && COURIER_TEST_POSTGRES_URL='postgres://postgres:postgres@localhost:5432/app?sslmode=disable' \
+cd courier && COURIER_TEST_POSTGRES_URL='postgres://postgres:postgres@localhost:5432/courier?sslmode=disable' \
   COURIER_TEST_REDIS_URL='redis://localhost:6379/9' go test ./...      # without the two variables the integration tests are skipped
 cd gatekeeper && go test ./...      cd identity && go test ./...      cd bvchain && go test ./...
 cd web && pnpm run ci
